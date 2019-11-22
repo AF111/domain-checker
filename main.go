@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/asaskevich/govalidator"
 	"github.com/bwmarrin/discordgo"
@@ -19,6 +20,8 @@ var config = GetConfig()
 
 // MessageHandler handles messages from guilds
 func MessageHandler(s *discordgo.Session, m *discordgo.MessageCreate) {
+	timer := time.Now()
+
 	commandPrefix := config.Discord.CommandPrefix
 	messageSlice := strings.Fields(m.Content)
 
@@ -66,24 +69,26 @@ func MessageHandler(s *discordgo.Session, m *discordgo.MessageCreate) {
 		return
 	}
 
-	if command == "" || command == "v" || command == "verbose" {
-		whoisData, err := internal.GetWhois(domain)
+	if command == "" || strings.ToLower(command) == "r" || strings.ToLower(command) == "raw" {
+		whoisData, rawWhois, err := internal.GetWhois(domain)
 
 		if err != nil {
 			s.ChannelMessageSend(m.ChannelID, fmt.Sprintf("%s Could not communicate with whois server, please try again later", m.Author.Mention()))
 			return
 		}
 
-		var isVerbose = false
-
-		if strings.ToLower(command) == "v" || strings.ToLower(command) == "verbose" {
-			isVerbose = true
+		if strings.ToLower(command) == "r" || strings.ToLower(command) == "raw" {
+			s.ChannelMessageSend(m.ChannelID, fmt.Sprintf("%s Here's the full WHOIS records for the domain: ``%s``\n```md\n%s```", m.Author.Mention(), domain, rawWhois))
+			return
 		}
 
-		embed := helpers.WhoisToEmbed(whoisData, isVerbose)
+		elapsedTimeUnix := (time.Now()).Unix() - timer.Unix()
 
+		parsedTime := time.Unix(elapsedTimeUnix, 0)
+
+		embed := helpers.WhoisToEmbed(whoisData)
+		embed.Footer.Text = fmt.Sprintf("Request took %s", parsedTime.Format(""))
 		s.ChannelMessageSendEmbed(m.ChannelID, &embed)
-
 		return
 	}
 

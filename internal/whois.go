@@ -39,7 +39,7 @@ func queryWhoisServer(domain string, whoisServer string) (string, error) {
 }
 
 // GetWhois Gets whois info on domain or returns err
-func GetWhois(domain string) (whoisparser.WhoisInfo, error) {
+func GetWhois(domain string) (whoisparser.WhoisInfo, string, error) {
 	var callNextWhoisServer = true
 	var nextWhoisServer = "whois.iana.org"
 	var maxHops = 0
@@ -50,12 +50,12 @@ func GetWhois(domain string) (whoisparser.WhoisInfo, error) {
 
 		if maxHops >= 5 {
 			callNextWhoisServer = false
-			return whoisparser.WhoisInfo{}, errors.New("could not find whois server for the provided domain")
+			return whoisparser.WhoisInfo{}, "", errors.New("could not find whois server for the provided domain")
 		}
 
 		if err != nil {
 			callNextWhoisServer = false
-			return whoisparser.WhoisInfo{}, err
+			return whoisparser.WhoisInfo{}, "", err
 		}
 
 		if strings.Contains(resultRaw, "refer:") {
@@ -68,12 +68,12 @@ func GetWhois(domain string) (whoisparser.WhoisInfo, error) {
 			result, err := whoisparser.Parse(resultRaw)
 
 			if err != nil {
-				return whoisparser.WhoisInfo{}, err
+				return whoisparser.WhoisInfo{}, resultRaw, err
 			}
 
-			return result, err
+			return result, "", nil
 		}
 	}
 
-	return whoisparser.WhoisInfo{}, nil
+	return whoisparser.WhoisInfo{}, "", nil
 }
