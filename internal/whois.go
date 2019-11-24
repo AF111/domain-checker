@@ -18,7 +18,7 @@ func queryWhoisServer(domain string, whoisServer string) (string, error) {
 
 	defer conn.Close()
 
-	conn.Write([]byte(fmt.Sprintf("%s\n", domain)))
+	conn.Write([]byte(fmt.Sprintf("%s\r\n", domain)))
 
 	// status, err := bufio.NewReader(conn).ReadString('/')
 
@@ -38,42 +38,49 @@ func queryWhoisServer(domain string, whoisServer string) (string, error) {
 	return string(resultRaw), nil
 }
 
+// Whois struct
+type Whois struct {
+	*whoisparser.WhoisInfo
+	Server string
+}
+
 // GetWhois Gets whois info on domain or returns err
-func GetWhois(domain string) (whoisparser.WhoisInfo, string, error) {
+func GetWhois(domain string) (Whois, string, error) {
 	var callNextWhoisServer = true
 	var nextWhoisServer = "whois.iana.org"
-	var maxHops = 0
+	var hopsCount = 0
 
 	for callNextWhoisServer {
-		maxHops++
+		hopsCount++
 		resultRaw, err := queryWhoisServer(domain, nextWhoisServer)
 
-		if maxHops >= 5 {
+		if hopsCount > 3 {
 			callNextWhoisServer = false
-			return whoisparser.WhoisInfo{}, "", errors.New("could not find whois server for the provided domain")
+			return Whois{}, "", errors.New("could not find whois server for the provided domain")
 		}
 
 		if err != nil {
 			callNextWhoisServer = false
-			return whoisparser.WhoisInfo{}, "", err
+			return Whois{}, "", err
 		}
 
 		if strings.Contains(resultRaw, "refer:") {
 			refServer := strings.Split(resultRaw[strings.Index(resultRaw, "refer:"):], "\n")[0]
 			nextWhoisServer = strings.Fields(refServer)[1]
-
 		} else {
 			callNextWhoisServer = false
 
-			result, err := whoisparser.Parse(resultRaw)
+			_result, err := whoisparser.Parse(resultRaw)
 
 			if err != nil {
-				return whoisparser.WhoisInfo{}, resultRaw, err
+				return Whois{}, "", err
 			}
 
-			return result, "", nil
+			var result = Whois{WhoisInfo: &_result, Server: nextWhoisServer}
+
+			return result, resultRaw, nil
 		}
 	}
 
-	return whoisparser.WhoisInfo{}, "", nil
+	return Whois{}, "", nil
 }
