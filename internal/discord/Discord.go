@@ -1,27 +1,26 @@
 package discord
 
 import (
-	"fmt"
 	"log"
 
 	"github.com/bwmarrin/discordgo"
 )
 
-// CreateDiscordClient creates discord client
-func CreateDiscordClient(botToken string) *discordgo.Session {
-	discordClient, err := discordgo.New("Bot " + botToken)
+// CreateDiscordSession creates discord session
+func CreateDiscordSession(botToken string) *discordgo.Session {
+	discordSession, err := discordgo.New("Bot " + botToken)
 
 	if err != nil {
 		log.Fatal("Error creating discord session\n", err)
 	}
 
-	err = discordClient.Open()
+	err = discordSession.Open()
 
 	if err != nil {
 		log.Fatal("Error opening discord connection\n", err)
 	}
 
-	fmt.Println("Bot is running.")
+	log.Println("Bot is running.")
 
-	return discordClient
+	return discordSession
 }
