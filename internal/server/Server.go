@@ -46,7 +46,7 @@ func requestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Printf("Path = %s\nReq Method = %s\nRoute = %+v\n", path, r.Method, route)
+	log.Printf("Path = %s\nReq Method = %s\nRoute = %+v\n", path, r.Method, route)
 
 	if r.Method == route.method {
 		route.handler(w, r)
@@ -60,7 +60,7 @@ func requestHandler(w http.ResponseWriter, r *http.Request) {
 // Start starts server
 func Start(serverPort string) {
 	http.HandleFunc("/", requestHandler)
-	fmt.Printf("Server is listening on %s\n", serverPort)
+	log.Printf("Server is listening on %s\n", serverPort)
 	log.Fatal(http.ListenAndServe(":"+serverPort, nil))
 }
 
