@@ -4,21 +4,25 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"regexp"
 	"strings"
 
 	whoisparser "github.com/likexian/whois-parser-go"
 )
 
-func queryWhoisServer(domain string, whoisServer string) (string, error) {
+// TLDRegex top level domain pattern
+var TLDRegex = regexp.MustCompile(`(\w+\.\w+)$`)
+
+func queryWhoisServer(hostName string, whoisServer string) (string, error) {
 	conn, err := net.Dial("tcp", fmt.Sprintf("%s:43", whoisServer))
 
 	if err != nil {
-		return "", errors.New("an error occured while connecting to whois server, please try again later")
+		return "", errors.New("No WHOIS data found")
 	}
 
 	defer conn.Close()
 
-	conn.Write([]byte(fmt.Sprintf("%s\r\n", domain)))
+	conn.Write([]byte(fmt.Sprintf("%s\r\n", hostName)))
 
 	// status, err := bufio.NewReader(conn).ReadString('/')
 
@@ -46,17 +50,18 @@ type Whois struct {
 
 // GetWhois Gets whois info on domain or returns err
 func GetWhois(domain string) (Whois, string, error) {
+	hostName := TLDRegex.FindString(domain)
 	var callNextWhoisServer = true
-	var nextWhoisServer = "whois.iana.org"
+	var nextWhoisServer = Config.DefaultWhoisServer
 	var hopsCount = 0
 
 	for callNextWhoisServer {
 		hopsCount++
-		resultRaw, err := queryWhoisServer(domain, nextWhoisServer)
+		resultRaw, err := queryWhoisServer(hostName, nextWhoisServer)
 
 		if hopsCount > 3 {
 			callNextWhoisServer = false
-			return Whois{}, "", errors.New("could not find whois server for the provided domain")
+			return Whois{}, "", errors.New("Could Not communicate with any WHOIS server")
 		}
 
 		if err != nil {
