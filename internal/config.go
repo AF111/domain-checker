@@ -19,19 +19,21 @@ type DiscordConfig struct {
 // DBConfig struct
 type DBConfig struct {
 	DBName string `yaml:"dbName"`
-	Host string `yaml:"host"`
-	User string `yaml:"user"`
-	Pass string `yaml:"pass"`
+	Host   string `yaml:"host"`
+	User   string `yaml:"user"`
+	Pass   string `yaml:"pass"`
 }
 
 // AppConifg struct
 type AppConifg struct {
-	AppName      string        `yaml:"appName"`
-	BaseURL      string        `yaml:"baseURL"`
-	ServerPort   int           `yaml:"serverPort"`
-	IsProduction bool          `yaml:"isProduction"`
-	Discord      DiscordConfig `yaml:"discord"`
-	MongoDB      DBConfig      `yaml:"mongoDB"`
+	AppName            string        `yaml:"appName"`
+	Version            string        `yaml:"version"`
+	BaseURL            string        `yaml:"baseURL"`
+	ServerPort         int           `yaml:"serverPort"`
+	IsProduction       bool          `yaml:"isProduction"`
+	Discord            DiscordConfig `yaml:"discord"`
+	MongoDB            DBConfig      `yaml:"mongoDB"`
+	DefaultWhoisServer string        `yaml:"defaultWhoisServer"`
 }
 
 // RedirectURL returns correct redirect url for current environment
