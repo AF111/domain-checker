@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"time"
 
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -12,7 +11,6 @@ import (
 )
 
 // DBCtx ctx
-var DBCtx, _ = context.WithTimeout(context.Background(), 30*time.Second)
 var _db *mongo.Database
 var _dbClient *mongo.Client
 
@@ -28,10 +26,10 @@ func DBConnect() (*mongo.Database, *mongo.Client) {
 
 	var err error
 
-	//ctx := context.TODO()
+	ctx, _ := CreateCTX(30)
 
 	// Connect to MongoDB
-	_dbClient, err = mongo.Connect(DBCtx, clientOptions)
+	_dbClient, err = mongo.Connect(ctx, clientOptions)
 
 	if err != nil {
 		log.Fatal(err)
