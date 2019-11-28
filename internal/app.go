@@ -24,10 +24,6 @@ func InitApp() {
 	discordSession := CreateDiscordSession(Config.Discord.BotToken)
 	discordSession.AddHandler(DiscordMessageHandler)
 
-	var t TaskModel
-
-	t.Save()
-
 	defer discordSession.Close()
 
 	// Todo: Add web api for whois
