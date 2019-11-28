@@ -33,7 +33,7 @@ const (
 
 // TaskTypes names
 var TaskTypes = map[int]string{
-	DomainRegistration: "DomainRegistration",
-	DomainExpiry:       "DomainExpiry",
-	DomianUpdate:       "DomianUpdate",
+	DomainRegistration: "Registration",
+	DomainExpiry:       "Expiry",
+	DomianUpdate:       "Update",
 }
