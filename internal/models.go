@@ -2,19 +2,23 @@ package internal
 
 import (
 	internal "domain-checker/internal/enums"
+	"errors"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
 )
 
 // TaskModel struct
 type TaskModel struct {
-	ID       primitive.ObjectID `json:"_id,omitempty" bson:"_id,omitempty"`
-	UID      string             `json:"uid,omitempty" bson:"uid,omitempty"`
-	TLD      string             `json:"tld,omitempty" bson:"tld,omitempty"`
-	Type     int                `json:"type,omitempty" bson:"type,omitempty"`
-	NotifyAt int64              `json:"notifyAt,omitempty" bson:"notifyAt,omitempty"`
+	ID        primitive.ObjectID  `json:"_id,omitempty" bson:"_id,omitempty"`
+	UID       string              `json:"uid,omitempty" bson:"uid,omitempty"`
+	TLD       string              `json:"tld,omitempty" bson:"tld,omitempty"`
+	Type      int                 `json:"type,omitempty" bson:"type,omitempty"`
+	TLDTime   int64               `json:"tldTime,omitempty" bson:"tldTime,omitempty"`
+	NotifyAt  int64               `json:"notifyAt,omitempty" bson:"notifyAt,omitempty"`
+	Done      bool                `json:"done,omitempty" bson:"done,omitempty"`
+	CreatedAt primitive.Timestamp `json:"createdAt,omitempty" bson:"createdAt,omitempty"`
+	UpdatedAt primitive.Timestamp `json:"updatedAt,omitempty" bson:"updatedAt,omitempty"`
 }
 
 // TaskType returns taskType string
@@ -22,32 +26,55 @@ func (t *TaskModel) TaskType() string {
 	return internal.TaskTypes[t.Type]
 }
 
-// Save saves to db
-func (t *TaskModel) Save() (bool, error) {
+// Save saves to db if not exists or updates existing document with current data
+func (t *TaskModel) Save() (string, error) {
+	ctx, _ := CreateCTX(15)
 	collection := DB.Collection("tasks")
-	result := collection.FindOne(DBCtx, bson.M{"_id": t.ID})
+	result := collection.FindOne(ctx, bson.M{"_id": t.ID})
 
-	// Update if exists
-	if result != nil {
+	var foundTask TaskModel
+	decodeErr := result.Decode(&foundTask)
+
+	// Task found, update task
+	if decodeErr == nil {
 		doc, err := bson.Marshal(t)
 
 		if err != nil {
-			return false, err
+			return "", err
 		}
 
-		collection.FindOneAndUpdate(DBCtx, bson.M{"_id": t.ID}, doc)
+		ctx, _ := CreateCTX(15)
+		_, err = collection.ReplaceOne(ctx, bson.M{"_id": t.ID}, doc)
 
-		return true, nil
+		if err != nil {
+			return "", err
+		}
+
+		return "updated", nil
 	}
 
-	// create new if does NOT exist
+	// create new if does task was NOT found
 	doc, err := bson.Marshal(t)
 
 	if err != nil {
-		return false, err
+		return "", err
 	}
 
-	_, err = collection.InsertOne(DBCtx, doc)
+	ctx, _ = CreateCTX(15)
+	_, err = collection.InsertOne(ctx, doc)
+
+	if err != nil {
+		return "", err
+	}
+
+	return "created", nil
+}
+
+// RemoveTask removes task
+func RemoveTask(taskID primitive.ObjectID, userID string) (bool, error) {
+	collection := DB.Collection("tasks")
+	ctx, _ := CreateCTX(15)
+	_, err := collection.DeleteOne(ctx, bson.M{"_id": taskID, "uid": userID})
 
 	if err != nil {
 		return false, err
@@ -56,18 +83,19 @@ func (t *TaskModel) Save() (bool, error) {
 	return true, nil
 }
 
-// Remove removes task
-func (t *TaskModel) Remove() bool {
+// FindTask finds by top level domain and user id
+func FindTask(userID string, tld string) (TaskModel, error) {
 	collection := DB.Collection("tasks")
-	collection.FindOneAndDelete(DBCtx, bson.M{"_id": t.ID})
+	ctx, _ := CreateCTX(15)
 
-	return true
-}
+	result := collection.FindOne(ctx, bson.M{"uid": userID, "tld": tld})
 
-// FindTaskByTLD fetches task from db
-func FindTaskByTLD(tld string) *mongo.SingleResult {
-	collection := DB.Collection("tasks")
+	var task TaskModel
+	err := result.Decode(&task)
 
-	result := collection.FindOne(DBCtx, bson.M{"tld": tld})
-	return result
+	if err != nil {
+		return TaskModel{}, errors.New("not_found")
+	}
+
+	return task, nil
 }
